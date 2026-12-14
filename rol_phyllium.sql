@@ -1,0 +1,1 @@
+alter table public.equipo drop constraint equipo_rol_check, add constraint equipo_rol_check check(rol in ('Supervisor ITO','Supervisor de Vivero','AdC MLP','AdC Phyllium'));

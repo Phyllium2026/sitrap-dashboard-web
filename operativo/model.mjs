@@ -1,7 +1,7 @@
 import {CATALOGS} from './catalogs.mjs';
 
 export const VERSION='2.2';
-export const ROLES = ['Supervisor de Vivero','Supervisor ITO','AdC MLP'];
+export const ROLES = ['Supervisor de Vivero','Supervisor ITO','AdC MLP','AdC Phyllium'];
 export const NURSERIES = {VMA:'Monte Aranda',VQ:'Quillota',VSF:'Sagrada Familia'};
 export const uid = () => globalThis.crypto.randomUUID();
 export const now = () => new Date().toISOString();
@@ -47,6 +47,7 @@ function evidence(d){requireThat(text(d.reason),'Ingrese una justificación.');r
 function decrease(s,p,n,keepReservation=false){requireThat(p.qty>=n,'Stock insuficiente.');if(!keepReservation)requireThat(availablePosition(s,p.id)>=n,'La cantidad está bloqueada o asignada a un pedido.');p.qty-=n;}
 function unassign(s,p,n){let left=n;for(const o of s.orders){for(const a of o.allocations){if(a.position===p.id&&left>0){const k=Math.min(a.qty,left);a.qty-=k;left-=k}}o.allocations=o.allocations.filter(a=>a.qty>0)}}
 export function execute(input,command,actor){
+ requireThat(actor.role!=='AdC Phyllium','AdC Phyllium tiene acceso de consulta.');
  requireThat(command.id,'Operación sin identificador.'); if(input.events.some(e=>e.commandId===command.id))return input;
  const s=structuredClone(input),d=command.data||{},t=command.type;const start=s.events.length;
  if(t==='catalog'){ito(actor);const key=d.key;requireThat(['species','origins','containers'].includes(key),'Catálogo inválido');const name=text(d.name),code=text(d.code).toUpperCase(),aliases=text(d.aliases);requireThat(name.length>2&&(key==='containers'?/^[A-Z0-9]{1,4}$/:/^[A-Z]{3}$/).test(code),'Revise nombre y código.');const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();const names=x=>[x.name,...(x.aliases||'').split(',')].map(norm).filter(Boolean);const item={id:uid(),key,name,code,aliases};requireThat(!catalog(s,key).some(x=>x.code===code||names(x).some(n=>names(item).includes(n))),'Nombre, sinónimo o código duplicado.');s.extra.push(item);event(s,'Alta de catálogo',actor,item)}
